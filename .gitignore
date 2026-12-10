@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.netlify/
+scripts/osm-raw.json
+scripts/part-*.json
+*.tmp
