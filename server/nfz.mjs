@@ -37,17 +37,29 @@ export async function nfz(request, send = fetch) {
     if (province) params.set("province", province);
     if (city) params.set("locality", city);
   }
+  let reason = "connection";
   try {
     const res = await send(
       "https://apinfz.nfz.gov.pl/app-itl-api-pcus/" + resource + "?" + params,
       {
-        headers: { Accept: "application/json" },
-        redirect: "error",
+        headers: {
+          Accept: "application/json",
+          "User-Agent":
+            "PrzychodniePolska/2.0 (+https://przychodnie-polska.zetmar.com.pl/)",
+        },
+        redirect: "manual",
         signal: AbortSignal.timeout(10500),
       },
     );
-    if (!res.ok) throw Error();
+    if (!res.ok) {
+      reason = "http-" + res.status;
+      throw Error();
+    }
+    reason = res.headers.get("content-type")?.includes("html")
+      ? "html"
+      : "invalid-json";
     const { data, meta, links } = await res.json();
+    reason = "schema";
     if (!Array.isArray(data) || !Number.isInteger(meta?.count)) throw Error();
     if (resource === "benefits")
       return json({ names: data.filter((x) => typeof x === "string") });
@@ -68,7 +80,14 @@ export async function nfz(request, send = fetch) {
         asOf: a.dates?.["date-situation-as-at"],
       })),
     });
-  } catch {
-    return json({ error: "NFZ chwilowo niedostępny" }, 502);
+  } catch (error) {
+    if (reason === "connection") {
+      const message = String(error.message).toLowerCase();
+      for (const tag of ["redirect", "dns", "ssl", "tls", "signal", "timeout", "illegal invocation", "network", "certificate", "socket", "fetch failed"]) {
+        if (message.includes(tag)) { reason = tag; break; }
+      }
+    }
+    if (error.name === "TimeoutError") reason = "timeout";
+    return json({ error: "NFZ chwilowo niedostępny", reason }, 502);
   }
 }

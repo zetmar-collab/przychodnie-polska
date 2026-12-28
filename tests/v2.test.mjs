@@ -162,3 +162,17 @@ test("catalogue requests coalesce and abort a stalled response", async () => {
     globalThis.setTimeout = timer;
   }
 });
+
+test("NFZ uses Worker-compatible manual redirect handling and rejects redirects", async () => {
+  let redirect;
+  const response = await nfz(
+    new Request("https://example.org/api/nfz?benefit=kard"),
+    async (_, options) => {
+      redirect = options.redirect;
+      return Response.redirect("https://example.org/other", 302);
+    },
+  );
+  assert.equal(redirect, "manual");
+  assert.equal(response.status, 502);
+  assert.equal((await response.json()).reason, "http-302");
+});
