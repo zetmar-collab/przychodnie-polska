@@ -1,16 +1,13 @@
-# Cloudflare — przychodnie-polska
+# Przychodnie Polska 2.0 na Cloudflare
 
-Adres: https://przychodnie-polska.zetmar.com.pl
+Domena docelowa https://przychodnie-polska.zetmar.com.pl
 
-Publikowany jest ten sam interfejs lub strona opisowa, która była dostępna na GitHub Pages. Dane przeglądarki nie przenoszą się między domenami: skorzystaj z eksportu/importu w aplikacji, jeśli jest dostępny.
+Worker obsługuje /api/health i /api/nfz. Wykorzystuje moduł server/nfz.mjs ze wspólnego repozytorium i pobiera dane z API NFZ 1.4. CORS odczytu NFZ dopuszcza dodatkowo https://zetmar-collab.github.io. Dane OSM i wersjonowane zasoby pochodzą z głównego projektu. Nagłówki ochronne są generowane z netlify.toml.
 
-## Publikacja lokalna
-
-W katalogu cloudflare:
+Wymagany Node.js 22+. Budowanie z katalogu głównego:
 
 ```sh
-npm install
-npm run deploy
+npm --prefix cloudflare run build
 ```
 
-Cloudflare Workers Builds: repozytorium zetmar-collab/przychodnie-polska, gałąź main, katalog /cloudflare, build pusty, deploy npm run deploy.
+Publikacja na skonfigurowanym koncie wymaga uwierzytelnionego Wranglera i polecenia `npm --prefix cloudflare run deploy`. Dla Workers Builds ustaw katalog cloudflare, gałąź main i komendę publikacji `npm run deploy`. Zmiany w katalogu głównym muszą wywoływać budowanie, również przy aktualizacji public/clinics.json. Przy zmianie domeny listę zapisanych można przenieść przez eksport i import.

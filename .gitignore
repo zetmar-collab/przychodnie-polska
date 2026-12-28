@@ -4,3 +4,7 @@ dist/
 scripts/osm-raw.json
 scripts/part-*.json
 *.tmp
+
+__pycache__/
+*.pyc
+Przychodnie-Polska-*.zip

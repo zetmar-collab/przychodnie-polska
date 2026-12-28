@@ -1,63 +1,64 @@
 # Przychodnie Polska
 
-- Aplikacja: https://zetmar-collab.github.io/przychodnie-polska/
+- [Aplikacja](https://przychodnie-polska.zetmar.com.pl/)
 - Kod: https://github.com/zetmar-collab/przychodnie-polska
 
 GitHub Actions sprawdza testy, buduje aplikację i publikuje folder `dist` na GitHub Pages po zmianach w `main`. Ścieżki manifestu, ikon, danych i service workera są względne, więc aplikacja działa również w podkatalogu `/przychodnie-polska/`.
 
 Instalowana aplikacja PWA na telefon i komputer. Wyszukiwanie przychodni, gabinetów lekarskich i stomatologicznych w ogólnopolskiej kopii OpenStreetMap.
 
-## Funkcje
+## Wersja 2.0
 
-- 16 województw, filtrowanie według miejscowości i rodzaju placówki.
-- Wyszukiwanie bez polskich znaków oraz sortowanie według województwa, miejscowości lub nazwy.
-- Telefony z połączeniem jednym kliknięciem, godziny, mapa, witryna i oryginalny wpis OSM.
-- Filtry „Z telefonem” i „Z godzinami otwarcia”, kopiowanie danych, zapisane placówki na urządzeniu.
-- Manifest, ikony, instalacja oraz katalog offline po pierwszym pobraniu.
+- Katalog OSM obejmuje wszystkie województwa. Wyszukiwarka obsługuje miejscowość, powiat, specjalizacje z polskim słownikiem, dostępność dla wózków, telefony i godziny. Dokładna nazwa miejscowości ma pierwszeństwo.
+- Lokalizacja działa po wyrażeniu zgody. Odległość liczymy w linii prostej. Promień wyszukiwania wynosi 5, 10, 25, 50 lub 100 km. Przełącznik Lista / Mapa pokazuje także grupy placówek. Trasa otwiera Mapy Google.
+- Gwiazdka zapisuje placówkę. W Zapisanych można nadać grupę, eksportować i scalać listy z pliku JSON. Eksport zawiera identyfikatory i nazwy grup. Identyfikatory wycofane z katalogu pozostają w eksporcie. Porównanie obejmuje dwie lub trzy placówki.
+- Zgłoszenie błędu prowadzi do publicznego formularza OpenStreetMap. Przed wysłaniem sprawdź pozycję i treść. Nie zamieszczaj danych osobowych.
+- Tryb seniora oraz ciemny motyw można łączyć. Ustawienia i zapisane placówki są lokalne. Przycisk Prywatność umożliwia ich usunięcie wraz z kopią offline.
+- Zakładka Terminy NFZ korzysta z [API NFZ 1.4](https://apinfz.nfz.gov.pl/app-itl-api-pcus/). Wpisz fragment nazwy, np. „okulistyk”, i użyj słownika świadczeń. Dane NFZ są prezentowane osobno od OSM. Prognozowany czas oczekiwania dotyczy stanu na dzień wskazany przez NFZ. Dostępność trzeba potwierdzić w placówce. Sortowanie odległości działa na aktualnej stronie i wymaga współrzędnych zwróconych przez NFZ.
 
-## Zakres danych
+## Dane i prywatność
 
-To **nie jest pełny urzędowy rejestr wszystkich przychodni** ani katalog podmiotów posiadających wyłącznie umowy NFZ. Dane pochodzą z OpenStreetMap i mogą zawierać braki, duplikaty oraz nieaktualne wpisy. Nie dodajemy fikcyjnych telefonów ani godzin. Nie określamy statusu „otwarte teraz”. Godziny są tłumaczonym zapisem źródłowym, nie potwierdzeniem dyżuru lekarza. Miejscowość pochodzi z tagów adresowych; gdy jej brak, aplikacja to pokazuje. Województwo wyznaczane jest ze współrzędnych na podstawie granic polska-geojson. Sortowanie nie pobiera lokalizacji użytkownika.
+Pochodzący z OpenStreetMap katalog może zawierać braki, duplikaty oraz nieaktualne dane. Nie jest pełnym rejestrem ani potwierdzeniem umowy z NFZ. Godziny stanowią tłumaczenie wpisu źródłowego. Miejscowość pochodzi z adresu OSM. Przy braku adresu wewnątrz granic miasta na prawach powiatu dodajemy oznaczoną nazwę miasta na podstawie współrzędnych i danych polska-geojson. Dla pozostałych lokalizacji podajemy powiat, jeśli uda się go ustalić.
 
-`public/clinics.json` zawiera datę źródła i pobrania. Przycisk odświeżenia pobiera **opublikowaną kopię**, nie odpytuje na żywo wszystkich przychodni. Aktualizacja danych wymaga ponownego uruchomienia skryptu i publikacji. Aplikacja nie wysyła zapytań wyszukiwania na zewnętrzny serwer. Linki do map i źródeł są otwierane dopiero po kliknięciu.
+Filtry katalogu OSM działają w przeglądarce. Lokalizacja GPS nie jest zapisywana. Mapa ładuje widoczny obszar z tile.openstreetmap.org. Kliknięte odnośniki otwierają zewnętrzne usługi. Formularz NFZ przesyła parametry zapytania przez serwer aplikacji do NFZ. Nie wpisuj danych pacjenta. Odpowiedzi NFZ nie są zapisywane w pamięci offline. Katalog i interfejs działają bez sieci po pierwszym poprawnym zapisie.
 
 ## Uruchomienie i testy
 
-Wymagany Node.js 22+; aplikacja nie ma zależności npm.
+Node.js 22+. Biblioteki Leaflet 1.9.4 i Leaflet.markercluster 1.5.3 znajdują się w public. Instalacja npm w katalogu głównym nie jest potrzebna.
 
 ```sh
 npm run dev
 npm test
 npm run build
+node scripts/dev.mjs dist
 ```
 
-Podgląd: `http://127.0.0.1:4175`. Publikuj folder `dist` na dowolnym hostingu HTTPS, również GitHub Pages w podkatalogu. Na Netlify użyj dostarczonego `netlify.toml`. `.netlify` jest wykluczone z repozytorium i pakietu źródłowego.
-
-## Odświeżenie bazy
-
-Python 3 z `requests` i `shapely`. Generowanie ikon wymaga Pillow.
+Serwer działa pod adresem http://127.0.0.1:4175. Użyj jednego serwera na raz. W trybie programistycznym po zmianach w interfejsie wyrejestruj poprzedni service worker lub otwórz nowy profil. Testy przeglądarkowe uruchamiają własny serwer dla dist i wykorzystują lokalne odpowiedzi testowe NFZ. Wymagają zainstalowanego Chrome lub ustawienia PP_BROWSER na msedge.
 
 ```sh
-python -m pip install requests Pillow shapely
+python -m pip install playwright
+npm run build
+python tests/browser.py
+```
+
+## Aktualizacja katalogu
+
+Wymagany Python 3.10+ i Node.js 22+. Pillow jest potrzebne wyłącznie do generowania ikon.
+
+```sh
+python -m pip install requests "shapely>=2" Pillow
 python scripts/fetch-data.py --refresh
-python scripts/icons.py
 npm test
 npm run build
 ```
 
-Skrypt przechowuje odpowiedzi robocze w `scripts/osm-raw.json` i `scripts/part-*.json`. Opcja `--refresh` pobiera nową kopię zamiast odczytu tych plików. Pobranie jest jednorazowe, nie odbywa się w przeglądarkach użytkowników. Nie publikujemy odpowiedzi z błędem ani bazy bez danych dla wszystkich 16 województw. Nowa baza zastępuje starą dopiero po walidacji. Przy awarii źródła poprzednia opublikowana kopia pozostaje dostępna.
+Skrypt pobiera siedem zestawów Overpass z zapasowymi serwerami. Granice województw i powiatów pochodzą z polska-geojson. Użycie --refresh omija lokalne kopie robocze. Aktualizacja wymaga kompletu województw i kategorii, przynajmniej 10 000 unikalnych wpisów, prawidłowych pól i daty. Odrzucamy spadek liczby wpisów o ponad 10% ogółem lub ponad 20% w województwie lub kategorii. Poprzedni plik jest zastępowany dopiero po walidacji. Historia wersji w Git pozwala przywrócić wcześniejszy katalog.
 
-## Architektura
+Po dodaniu do głównej gałęzi repozytorium .github/workflows/refresh.yml uruchamia aktualizację w poniedziałki o 03:21 UTC oraz ręcznie. Wymaga włączonych GitHub Actions, GitHub Pages i możliwości zapisania zatwierdzonego katalogu do main. Raport refresh-report jest artefaktem zadania. Aktualizacja pliku jest oddzielona od wersjonowania aplikacji przez version.json. Przycisk ponownego wczytania pobiera opublikowany plik.
 
-```text
-Overpass / OpenStreetMap → fetch-data.py + granice województw → clinics.json
-                                                                  ↓
-                          statyczny hosting HTTPS → wyszukiwarka w przeglądarce
-                                                                  ↓
-                                            service worker: katalog offline
-```
+## Hosting
 
-`public/core.js`: czyste funkcje wyszukiwania, sortowania i formatowania. `public/app.js`: interfejs i pamięć zapisanych. `public/sw.js`: wersjonowana pamięć offline. `tests/core.test.mjs`: testy logiki, integralności danych i manifestu. Brak kont i zbierania danych medycznych. Favorites są prywatną listą na danym urządzeniu, bez synchronizacji.
+Na Cloudflare użyj konfiguracji cloudflare, na Netlify pliku netlify.toml i funkcji netlify/functions/nfz.mjs. Serwer lokalny, Netlify i Worker udostępniają /api/nfz. Wersja na zetmar-collab.github.io wymaga opublikowanego Workera na przychodnie-polska.zetmar.com.pl. Inny hosting statyczny wymaga dodania endpointu /api/nfz lub pozostawia dostęp do oficjalnej wyszukiwarki przez link. Geolokalizacja i PWA wymagają HTTPS albo adresu lokalnego.
 
 ## Instalacja
 
